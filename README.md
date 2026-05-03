@@ -98,6 +98,19 @@ Picks the strategy with maximum profit.
 | `matchingThreshold` | Fuzzy match threshold (0-1) | 0.7 |
 | `dryRun` | Test mode (no real trades) | true |
 
+## Dashboard & Security
+
+`dashboard.js` runs an Express + Socket.io dashboard on port `8060` (configurable via `config.dashboardPort`). It exposes live capital exposure, open positions, and **unauthenticated** `start-bot` / `stop-bot` Socket.io controls.
+
+For this reason the dashboard binds to `127.0.0.1` (localhost only) by default. To view it from another machine, use an SSH tunnel:
+
+```bash
+ssh -L 8060:localhost:8060 user@your-host
+# then open http://localhost:8060 in your browser
+```
+
+If you want to bind publicly (e.g. for a multi-user deployment), set `DASHBOARD_HOST=0.0.0.0` in your `.env` — but **only** after placing an authenticating reverse proxy (nginx + basic auth, Cloudflare Access, Tailscale, etc.) in front of the process. The dashboard has no built-in auth and will start/stop your bot for anyone who can reach it.
+
 ## Example Output
 
 ```

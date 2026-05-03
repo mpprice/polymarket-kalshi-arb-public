@@ -3,6 +3,13 @@
  * Serves on port 8060 (configurable).
  *
  * Can run standalone (reads CSV data) or imported by the bot for live state.
+ *
+ * SECURITY: Binds to 127.0.0.1 by default. The dashboard exposes capital exposure,
+ * open positions, and unauthenticated start-bot / stop-bot Socket.io controls. To
+ * access from another machine, use an SSH tunnel:
+ *     ssh -L 8060:localhost:8060 user@host
+ * Set DASHBOARD_HOST=0.0.0.0 only if you have placed your own auth proxy / firewall
+ * in front of this process.
  */
 
 import 'dotenv/config';
@@ -14,6 +21,7 @@ import { PositionTracker } from './src/position_tracker.js';
 import { ArbitrageBot } from './src/bot.js';
 
 const PORT = config.dashboardPort || 8060;
+const HOST = process.env.DASHBOARD_HOST || '127.0.0.1';
 
 const app = express();
 const httpServer = createServer(app);
@@ -80,8 +88,15 @@ io.on('connection', (socket) => {
 });
 
 // Start server
-httpServer.listen(PORT, '0.0.0.0', () => {
-    console.log(`[DASHBOARD] Running at http://0.0.0.0:${PORT}`);
+httpServer.listen(PORT, HOST, () => {
+    console.log(`[DASHBOARD] Running at http://${HOST}:${PORT}`);
+    if (HOST !== '127.0.0.1' && HOST !== 'localhost') {
+        console.warn(
+            `[DASHBOARD] WARNING: bound to ${HOST} (non-localhost). The dashboard has no built-in ` +
+            `authentication. Anyone who can reach this address can read positions and start/stop ` +
+            `the bot. Place this behind an auth proxy / firewall, or unset DASHBOARD_HOST.`
+        );
+    }
 
     // Start bot if available
     if (bot) {
